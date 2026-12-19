@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { restaurant, routeUrl } from "../content/site";
 import { heroVideo, images } from "../content/images";
 import { srcSetFor } from "../content/imageSizes";
@@ -8,18 +8,20 @@ import { Button } from "./ui";
 /*
  * Hero "A mesa posta". A partir de 768 px (e no celular deitado), a comida em cor real dentro de uma moldura de canto
  * reto, com o texto e as ações sobre o preto, ao lado: nada por cima da comida. No celular em pé, o vídeo ocupa a tela
- * inteira, escurecido, com o texto e as ações centralizados por cima (.hero-grid em index.css).
+ * inteira, escurecido, com o texto no alto e as ações no pé (.hero-grid em index.css).
  *
  * Entrada em CSS (index.css, bloco "Hero"), vista ao abrir a página. O HTML nasce visível; é a animação (fill-mode
  * both) que esconde para revelar. Com movimento reduzido, mesmas durações, só opacidade, sem transform nem clip-path.
  *   moldura do vídeo ...... 0ms, 700ms, revela de baixo para cima (clip-path)
- *   título, linha 1 ....... 0ms, 580ms, sobe da máscara (lead)
- *   título, linha 2 ..... 120ms, 580ms
+ *   título, linha 1 ....... 0ms, 580ms por letra, sobe da máscara da esquerda para a direita, 22ms entre letras (lead)
+ *   título, linha 2 ..... 120ms, igual
  *   "Desde 1991" ........ 200ms, 500ms, fade + 10px
  *   subtítulo ........... 290ms, 500ms, fade + 8px
  *   selo ................ 360ms, 500ms, fade + 8px
  *   endereço ............ 410ms, 500ms, fade + 8px
- *   botões .............. 470ms, 500ms, fade + 8px  → fim em ~0,97s
+ *   botões .............. 470ms, 500ms, fade + 8px; o dourado se abre do centro em 600ms  → fim em ~1,07s
+ *
+ * Saída: ao rolar, o conteúdo do Hero fica parado e a página sobe por cima dele, como uma folha (hero-track, em index.css).
  *   segundo prato (xl) .. 150ms, 700ms, revela de baixo para cima, logo atrás da moldura
  *
  * Vídeo: o pôster aparece primeiro (pré-carregado com prioridade alta no index.html). O vídeo toca sozinho, sem som e
@@ -39,6 +41,41 @@ function enter(kind: Enter, delay: number, distance?: number) {
 }
 
 const LINE_DELAYS = [0, 120];
+// Intervalo entre as letras: a última da primeira linha começa a subir em ~0,3s.
+const LETTER_GAP = 22;
+
+/*
+ * Uma linha do título: cada palavra é uma máscara, e as letras sobem de dentro dela da esquerda para a direita. A quebra
+ * de linha continua só entre palavras. A primeira letra marca o tempo da linha (data-mask-line).
+ */
+function TitleLine({ text, start }: { text: string; start: number }) {
+  let position = 0;
+  return (
+    <span data-mask className="block">
+      {text.split(" ").map((word, index) => (
+        <Fragment key={index}>
+          {index > 0 && " "}
+          <span className="-mx-[0.08em] -mb-[0.14em] inline-block overflow-hidden whitespace-nowrap px-[0.08em] pb-[0.14em] align-top">
+            {[...word].map((letter, i) => {
+              const first = position === 0;
+              const letterEnter = enter("line", start + position++ * LETTER_GAP);
+              return (
+                <span
+                  key={i}
+                  {...letterEnter}
+                  {...(first ? { "data-mask-line": "" } : {})}
+                  className={`inline-block ${letterEnter.className}`}
+                >
+                  {letter}
+                </span>
+              );
+            })}
+          </span>
+        </Fragment>
+      ))}
+    </span>
+  );
+}
 
 export function Hero() {
   const frameRef = useRef<HTMLDivElement>(null);
@@ -49,8 +86,9 @@ export function Hero() {
   const [onScreen, setOnScreen] = useState(false);
 
   useEffect(() => {
-    const frame = frameRef.current;
-    if (!frame) return;
+    // A seção, e não a moldura: a moldura fica presa atrás da página depois de coberta, e o vídeo tocaria à toa.
+    const hero = frameRef.current?.closest("section");
+    if (!hero) return;
     if (typeof IntersectionObserver === "undefined") {
       setOnScreen(true);
       return;
@@ -58,7 +96,7 @@ export function Hero() {
     const observer = new IntersectionObserver(([entry]) => {
       if (entry) setOnScreen(entry.isIntersecting);
     });
-    observer.observe(frame);
+    observer.observe(hero);
     return () => observer.disconnect();
   }, []);
 
@@ -123,6 +161,7 @@ export function Hero() {
        * de cima. Celular em pé: vídeo na tela inteira, com o texto por cima. A partir de md: duas colunas.
        * Celular deitado: texto e vídeo lado a lado (.hero-grid, em index.css).
        */}
+      <div className="hero-track">
       <div className="hero-grid mx-auto grid min-h-[100svh] max-w-7xl grid-cols-1 content-start px-6 pb-10 pt-[4.5rem] md:grid-cols-12 md:content-center md:items-center md:gap-x-10 md:px-10 md:pb-16 md:pt-[5.5rem] lg:gap-x-6 lg:px-12">
         {/*
          * "A mesa posta": a moldura do vídeo e, a partir de xl, um segundo prato (foto real) à esquerda dela, sem
@@ -200,21 +239,14 @@ export function Hero() {
             Desde {restaurant.foundedYear}
           </p>
 
-          {/* Título por máscara: cada linha numa faixa que corta o excesso (data-mask); a de dentro sobe na entrada. */}
-          <h1 className="mt-2 font-serif text-[clamp(2.6rem,min(7.5svh,12.4vw),3.2rem)] font-medium leading-[0.98] md:mt-3 md:text-[min(3.4rem,6.4vw)] lg:text-[min(5rem,5.6vw,11svh)]">
-            {restaurant.taglineLines.map((line, index) => {
-              const lineEnter = enter("line", LINE_DELAYS[index] ?? index * 120);
-              return (
-                <span key={index}>
-                  {index > 0 && " "}
-                  <span data-mask className="block overflow-hidden pb-[0.12em] -mb-[0.12em]">
-                    <span data-mask-line {...lineEnter} className={`block ${lineEnter.className}`}>
-                      {line}
-                    </span>
-                  </span>
-                </span>
-              );
-            })}
+          {/* Título por máscara, letra por letra (TitleLine). O aria-label entrega a frase inteira à leitura de tela. */}
+          <h1 aria-label={restaurant.tagline} className="mt-2 font-serif text-[clamp(2.6rem,min(7.5svh,12.4vw),3.2rem)] font-medium leading-[0.98] md:mt-3 md:text-[min(3.4rem,6.4vw)] lg:text-[min(5rem,5.6vw,11svh)]">
+            {restaurant.taglineLines.map((line, index) => (
+              <span key={index} aria-hidden="true">
+                {index > 0 && " "}
+                <TitleLine text={line} start={LINE_DELAYS[index] ?? index * 120} />
+              </span>
+            ))}
           </h1>
 
           <p
@@ -240,7 +272,7 @@ export function Hero() {
             {...enterActions}
             className={`hero-actions mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap md:mt-8 ${enterActions.className}`}
           >
-            <Button href={routeUrl} external showArrow variant="gold" className="w-full justify-center sm:w-auto">
+            <Button href={routeUrl} external showArrow variant="gold" className="hero-enter-open w-full justify-center sm:w-auto">
               Como chegar
             </Button>
             <Button href={restaurant.menuUrl} external variant="outline" className="w-full justify-center sm:w-auto">
@@ -248,6 +280,7 @@ export function Hero() {
             </Button>
           </div>
         </div>
+      </div>
       </div>
     </section>
   );

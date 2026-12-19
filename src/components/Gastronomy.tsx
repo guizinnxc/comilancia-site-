@@ -1,8 +1,9 @@
-import { useRef } from "react";
+import { useRef, type CSSProperties } from "react";
 import { gastronomy, menuCategories } from "../content/site";
 import type { GastronomyItem, ImageRef, MenuCategory } from "../types";
 import {
   MOTION_CONDITIONS,
+  ScrollTrigger,
   amplitudeFor,
   gsap,
   linkToScroll,
@@ -24,6 +25,34 @@ const PARALLAX = 5;
  * Uma coluna no celular, duas no tablet (o terceiro fica sozinho na linha de baixo, centralizado) e três no desktop.
  */
 export function Gastronomy() {
+  const grade = useRef<HTMLDivElement>(null);
+  const leve = useTouchLite();
+
+  /*
+   * Com os três cartões na mesma linha, eles chegam empilhados no centro e se abrem até o lugar, como cartas na mesa,
+   * uma vez. O movimento é do CSS ([data-cartas], em index.css), que também o desliga em colunas menores e com movimento
+   * reduzido; aqui só se marca quando a grade chega à tela. O Reveal de cada cartão cuida do fade.
+   */
+  useGSAP(
+    () => {
+      const elemento = grade.current;
+      if (!elemento || leve) return;
+      elemento.dataset.cartas = "fechadas";
+      ScrollTrigger.create({
+        trigger: elemento,
+        start: "top bottom-=80px",
+        once: true,
+        onEnter: () => {
+          elemento.dataset.cartas = "abertas";
+        },
+      });
+      return () => {
+        delete elemento.dataset.cartas;
+      };
+    },
+    { dependencies: [leve], revertOnUpdate: true },
+  );
+
   // Sem padding inferior: a Galeria vem em seguida, no mesmo fundo, e o padding superior dela faz a separação.
   return (
     <section id="gastronomia" className="bg-ink pt-28 md:pt-40">
@@ -41,7 +70,7 @@ export function Gastronomy() {
           />
         </Reveal>
 
-        <div className="mt-14 flex flex-wrap justify-center gap-x-8 gap-y-16 md:mt-20 lg:gap-x-10">
+        <div ref={grade} className="mt-14 flex flex-wrap justify-center gap-x-8 gap-y-16 md:mt-20 lg:gap-x-10">
           {gastronomy.map((item, index) => (
             <GastronomyCard key={item.id} item={item} index={index} />
           ))}
@@ -72,7 +101,10 @@ function GastronomyCard({ item, index }: { item: GastronomyItem; index: number }
       distance={20}
       className="w-full max-w-[28rem] sm:w-[calc((100%_-_2rem)/2)] sm:max-w-[23rem] lg:w-[calc((100%_-_5rem)/3)]"
     >
-      <article data-testid="gastronomy-card" className="group flex h-full flex-col">
+      <article
+        data-testid="gastronomy-card"
+        style={{ "--lado": 1 - index } as CSSProperties}
+        className="group flex h-full flex-col">
         <GastronomyPhoto image={item.image} label={item.title} position={item.imagePosition} />
 
         <div className="flex flex-1 flex-col items-center pt-8 text-center">

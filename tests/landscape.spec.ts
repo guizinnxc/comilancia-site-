@@ -40,7 +40,7 @@ for (const [width, height] of [
   [393, 690],
   [430, 932],
 ] as const) {
-  test(`em pé ${width}×${height}: vídeo na tela inteira, texto centralizado por cima e botões à vista`, async ({ page }) => {
+  test(`em pé ${width}×${height}: vídeo na tela inteira, texto no alto, prato livre e ações no pé`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await openSite(page);
     await page.evaluate(() => document.fonts.ready);
@@ -58,6 +58,7 @@ for (const [width, height] of [
         titulo: caixa("#inicio h1").top,
         cabecalho: caixa("header").bottom,
         botoes: caixa("#inicio .hero-actions").bottom,
+        vaoDoPrato: caixa("#inicio .hero-actions a").top - caixa("#inicio .hero-badge").bottom,
         veu: getComputedStyle(document.querySelector("[data-testid=hero-frame]")!, "::after").backgroundImage,
       };
     });
@@ -65,8 +66,11 @@ for (const [width, height] of [
     expect(r.secao).toBeGreaterThanOrEqual(height - 1);
     expect(r.titulo).toBeGreaterThanOrEqual(r.cabecalho);
     expect(r.botoes).toBeLessThanOrEqual(height);
+    expect(r.botoes).toBeGreaterThanOrEqual(height - 48);
+    // O meio da tela fica para a comida: do selo até os botões não há nada.
+    if (height >= 640) expect(r.vaoDoPrato).toBeGreaterThanOrEqual(height * 0.28);
     for (const centro of r.centros) expect(Math.abs(centro - r.centros[0]!)).toBeLessThanOrEqual(1);
-    expect(r.veu).toContain("rgba(8, 8, 8, 0.55)");
+    expect(r.veu).toContain("rgba(8, 8, 8, 0.66)");
     await expect(page.getByTestId("hero-address")).toBeHidden();
     expect(await noHorizontalOverflow(page)).toBe(true);
   });

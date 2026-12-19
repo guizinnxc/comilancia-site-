@@ -140,20 +140,20 @@ test("links de rota e do cardápio vêm de site.ts e abrem em nova aba", async (
   await expect(page.locator("#inicio")).toContainText(restaurant.heroSubtitle);
 });
 
-test("celular: os dois botões em coluna, de largura total e com 44 px", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+for (const width of [360, 390, 430]) test(`celular de ${width}px: as duas ações no pé da tela, lado a lado, compactas e com 44 px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 844 });
   await openSite(page);
-  const caixas = await Promise.all(
+  const [rota, cardapio] = await Promise.all(
     ["Como chegar", "Cardápio japonês"].map((name) =>
       page.locator("#inicio").getByRole("link", { name: new RegExp(name) }).boundingBox(),
     ),
   );
-  const [rota, cardapio] = caixas;
-  expect(rota!.width).toBeCloseTo(cardapio!.width, 0);
-  expect(cardapio!.y).toBeGreaterThan(rota!.y + rota!.height - 1);
-  for (const caixa of caixas) expect(caixa!.height).toBeGreaterThanOrEqual(44);
-  const coluna = await page.locator("#inicio h1").boundingBox();
-  expect(rota!.width).toBeGreaterThanOrEqual(coluna!.width - 1);
+  for (const caixa of [rota, cardapio]) {
+    expect(caixa!.height).toBeGreaterThanOrEqual(44);
+    expect(caixa!.width).toBeLessThan(200);
+  }
+  expect(cardapio!.x).toBeGreaterThanOrEqual(rota!.x + rota!.width + 15);
+  expect(Math.abs(rota!.y + rota!.height / 2 - cardapio!.y - cardapio!.height / 2)).toBeLessThanOrEqual(1);
 });
 
 test("um botão dourado por tela: o WhatsApp flutuante some com o Hero à vista e volta depois", async ({ page }) => {

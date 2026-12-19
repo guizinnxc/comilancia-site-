@@ -235,13 +235,110 @@
 }
 
 /*
- * Celular em pé: o vídeo ocupa a tela inteira, atrás do texto centralizado, com um véu escuro que garante a leitura
- * (mais forte no alto, sob o cabeçalho, e no pé, onde encontra a próxima seção). O endereço fica para a Localização.
+ * O botão principal se abre do centro para os lados. Quem se abre é só o fundo dourado, atrás do texto e da onda do
+ * toque: o link tem o tamanho inteiro desde o primeiro quadro, e um toque durante a entrada nunca se perde. Com
+ * movimento reduzido ele só acompanha o fade dos botões.
+ */
+@keyframes hero-open {
+  from {
+    clip-path: inset(0 50%);
+  }
+  to {
+    clip-path: inset(0 0);
+  }
+}
+
+#inicio .hero-enter-open {
+  background-color: transparent;
+}
+
+#inicio .hero-enter-open::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -20;
+  background-color: #d4ad63;
+  transition: background-color 500ms var(--ease-out);
+  animation: hero-open 600ms var(--ease-out) 470ms both;
+}
+
+#inicio .hero-enter-open:hover::before {
+  background-color: #e5d3b3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #inicio .hero-enter-open::before {
+    animation: none;
+  }
+}
+
+/*
+ * Saída do Hero: o conteúdo fica preso no alto (position: sticky) e a próxima seção sobe por cima dele, como uma folha.
+ * A faixa (.hero-track) sobra 100svh para baixo, atrás das seções seguintes: é o espaço em que o conteúdo fica preso,
+ * sem mudar a altura da seção nem da página. Sem animação e sem JavaScript, para não pesar na abertura. Sem suporte,
+ * com movimento reduzido ou em tela baixa, o Hero rola normalmente.
+ */
+@supports (overflow: clip) {
+  /* A faixa fica montada em todos os modos: desmontá-la com a página aberta faria os gatilhos da rolagem medirem errado. */
+  #inicio {
+    display: flow-root;
+    overflow: visible;
+    overflow-x: clip;
+  }
+
+  #inicio .hero-track {
+    margin-bottom: -100svh;
+  }
+
+  #inicio .hero-track::after {
+    content: "";
+    display: block;
+    height: 100svh;
+  }
+
+  /* Posicionadas, as seções seguintes passam por cima do Hero, sem criar camada própria (a foto ampliada precisa). */
+  #inicio ~ * {
+    position: relative;
+  }
+
+  @media (prefers-reduced-motion: no-preference) and (min-height: 600px) and (max-width: 767px),
+    (prefers-reduced-motion: no-preference) and (min-height: 660px) {
+    #inicio .hero-grid {
+      position: sticky;
+      top: 0;
+    }
+
+    /* Pelo teclado, o Hero volta ao lugar dele, e o navegador rola até o link em foco em vez de deixá-lo coberto. */
+    #inicio .hero-grid:has(:focus-visible) {
+      position: relative;
+      top: auto;
+    }
+  }
+}
+
+/*
+ * Cartões da Gastronomia, três na mesma linha: fechados, ficam empilhados e levemente girados sobre o do meio; abertos,
+ * deslizam até o lugar. --lado é 1, 0 e -1 (a distância até o centro). Sem o atributo, que só o JavaScript escreve,
+ * os cartões já estão no lugar.
+ */
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  [data-cartas="fechadas"] [data-testid="gastronomy-card"] {
+    transform: translateX(calc((100% + 2.5rem) * var(--lado))) rotate(calc(var(--lado) * -5deg));
+  }
+
+  [data-cartas="abertas"] [data-testid="gastronomy-card"] {
+    transition: transform 1100ms var(--ease-out);
+  }
+}
+
+/*
+ * Celular em pé: o vídeo ocupa a tela inteira. O texto fica no alto e as ações no pé, sobre o véu escuro, e no meio o
+ * véu clareia para o prato aparecer. O endereço fica para a Localização.
  */
 @media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 500px) {
   #inicio .hero-grid {
-    align-content: center;
-    padding-block: 6rem 4.5rem;
+    align-content: start;
+    padding-block: 6.25rem max(1.5rem, env(safe-area-inset-bottom));
   }
 
   #inicio .hero-media {
@@ -261,21 +358,25 @@
     inset: 0;
     background: linear-gradient(
       to bottom,
-      rgba(8, 8, 8, 0.72),
-      rgba(8, 8, 8, 0.55) 30%,
-      rgba(8, 8, 8, 0.55) 70%,
-      rgba(8, 8, 8, 0.9)
+      rgba(8, 8, 8, 0.78),
+      rgba(8, 8, 8, 0.66) 30%,
+      rgba(8, 8, 8, 0.66) 50%,
+      rgba(8, 8, 8, 0.14) 64%,
+      rgba(8, 8, 8, 0.14) 76%,
+      rgba(8, 8, 8, 0.88) 91%,
+      rgba(8, 8, 8, 0.94)
     );
   }
 
   #inicio .hero-frame :is(video, img) {
-    object-position: 50% 60%;
+    object-position: 50% 100%;
   }
 
   #inicio .hero-copy {
     position: relative;
     display: flex;
     flex-direction: column;
+    min-height: calc(100svh - 6.25rem - max(1.5rem, env(safe-area-inset-bottom)));
     padding-top: 0;
     text-align: center;
   }
@@ -284,24 +385,45 @@
     display: none;
   }
 
-  #inicio .hero-actions {
-    margin-top: 2.25rem;
-  }
-
   #inicio .hero-badge {
-    order: 1;
-    margin-top: 2.25rem;
+    margin-top: 1.25rem;
   }
 
-  /* Fio dourado no pé da tela: a página continua. */
-  #inicio::after {
-    content: "";
-    position: absolute;
-    bottom: 0;
-    left: 50%;
-    width: 1px;
-    height: 3rem;
-    background: linear-gradient(#d4ad63, rgba(212, 173, 99, 0.15));
+  /* As ações no pé da tela, com o prato livre no meio: uma principal, compacta, e a outra só em texto, com fio. */
+  #inicio .hero-actions {
+    flex-flow: row wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem 1rem;
+    margin-top: auto;
+    padding-top: 1.5rem;
+  }
+
+  #inicio .hero-actions a {
+    width: auto;
+    min-height: 3rem;
+    padding: 0 1.1rem;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+  }
+
+  #inicio .hero-actions a svg {
+    display: none;
+  }
+
+  #inicio .hero-actions a:last-child {
+    padding: 0;
+    border: 0;
+    background: none;
+    text-decoration: underline 1px #d4ad63;
+    text-underline-offset: 0.6em;
+  }
+
+  /* Telas de 360 px: com menos espaço entre as letras, as duas ações continuam na mesma linha. */
+  @media (max-width: 379px) {
+    #inicio .hero-actions a {
+      letter-spacing: 0.015em;
+    }
   }
 }
 
