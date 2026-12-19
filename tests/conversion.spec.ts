@@ -4,122 +4,33 @@ import { openSite, scrollToSection } from "./helpers";
 test.describe("conversão no celular", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("barra do celular já está na primeira tela, parada no lugar", async ({ page }) => {
+  test("nenhum botão fica preso na tela ao rolar; WhatsApp e telefone estão no menu e no rodapé", async ({ page }) => {
     await openSite(page);
-    const bar = page.getByTestId("mobile-action-bar");
-    await expect(bar).toBeInViewport({ ratio: 1 });
-    expect(await page.evaluate(() => window.scrollY)).toBe(0);
-
-    await scrollToSection(page, "historia");
-    await expect(bar).toBeInViewport({ ratio: 1 });
-
-    const links = bar.getByRole("link");
-    await expect(links).toHaveCount(3);
-    await expect(links.nth(0)).toHaveAttribute("href", /^tel:/);
-    await expect(links.nth(0)).toHaveText("Ligar");
-    await expect(links.nth(1)).toHaveAttribute("href", /wa\.me/);
-    await expect(links.nth(1)).toHaveText("WhatsApp");
-    await expect(links.nth(2)).toHaveAttribute("href", /google\.com\/maps\/dir/);
-    await expect(links.nth(2)).toHaveText("Como chegar");
-  });
-
-  test("barra some na seção de contato", async ({ page }) => {
-    await openSite(page);
-    await scrollToSection(page, "historia");
-    await expect(page.getByTestId("mobile-action-bar")).toBeVisible();
-
-    await scrollToSection(page, "contato");
-    await expect(page.getByTestId("mobile-action-bar")).toBeHidden();
+    for (const secao of ["historia", "galeria", "contato"]) {
+      await scrollToSection(page, secao);
+      const fixos = await page.evaluate(
+        () =>
+          [...document.querySelectorAll("a, button")].filter((el) => {
+            if (!el.getClientRects().length || el.closest("header")) return false;
+            for (let pai: Element | null = el; pai; pai = pai.parentElement) if (getComputedStyle(pai).position === "fixed") return true;
+            return false;
+          }).length,
+      );
+      expect(fixos).toBe(0);
+    }
+    await expect(page.locator('footer a[href*="wa.me"]')).toBeVisible();
+    await expect(page.locator('footer a[href^="tel:"]')).toBeVisible();
+    await page.getByRole("button", { name: "Abrir menu" }).click();
+    await expect(page.locator('#menu-mobile a[href*="wa.me"]').first()).toBeVisible();
   });
 
   test("WhatsApp flutuante não aparece no celular", async ({ page }) => {
     await openSite(page);
     await scrollToSection(page, "historia");
-    await expect(page.getByTestId("mobile-action-bar")).toBeVisible();
+    await expect(page.locator("#historia h2")).toBeVisible();
     await expect(page.getByTestId("floating-whatsapp")).toBeHidden();
   });
 
-  test("barra não recebe toque nem foco enquanto sai", async ({ page }) => {
-    await openSite(page);
-    await scrollToSection(page, "historia");
-    await expect(page.getByTestId("mobile-action-bar")).toBeVisible();
-
-    // Acompanha a barra a cada quadro, da rolagem até ela sair do DOM, e anota como estava durante a saída.
-    const seen = await page.evaluate(async () => {
-      const states = new Set<string>();
-      document.getElementById("contato")!.scrollIntoView({ behavior: "instant" });
-      const start = performance.now();
-      while (performance.now() - start < 3000) {
-        const bar = document.querySelector<HTMLElement>('[data-testid="mobile-action-bar"]');
-        if (!bar) break;
-        states.add(`${bar.inert}:${getComputedStyle(bar).pointerEvents}`);
-        await new Promise((resolve) => requestAnimationFrame(resolve));
-      }
-      return [...states];
-    });
-    // Antes da saída começar a barra é interativa; durante a saída, não.
-    expect(seen).toContain("false:auto");
-    expect(seen).toContain("true:none");
-    await expect(page.getByTestId("mobile-action-bar")).toHaveCount(0);
-  });
-
-  test("barra some com o menu aberto", async ({ page }) => {
-    await openSite(page);
-    await scrollToSection(page, "historia");
-    await expect(page.getByTestId("mobile-action-bar")).toBeVisible();
-
-    await page.getByRole("button", { name: "Abrir menu" }).click();
-    await expect(page.locator('html[data-menu-open="true"]')).toHaveCount(1);
-    await expect(page.getByTestId("mobile-action-bar")).toBeHidden();
-
-    await page.getByRole("button", { name: "Fechar menu" }).click();
-    await expect(page.getByTestId("mobile-action-bar")).toBeVisible();
-  });
-
-  test("rodapé não fica coberto", async ({ page }) => {
-    await openSite(page);
-    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
-
-    const back = page.getByText("Voltar ao topo");
-    await expect(back).toBeVisible();
-    const bar = page.getByTestId("mobile-action-bar");
-    // O rodapé é mais alto que a tela, então no fim da página a barra aparece e não pode cobrir o último texto.
-    await expect(bar).toBeVisible();
-    const [backBox, barBox] = await Promise.all([back.boundingBox(), bar.boundingBox()]);
-    expect(backBox!.y + backBox!.height).toBeLessThanOrEqual(barBox!.y);
-  });
-
-  test("barra aparece também com movimento reduzido", async ({ browser }) => {
-    const context = await browser.newContext({ reducedMotion: "reduce", viewport: { width: 390, height: 844 } });
-    const page = await context.newPage();
-    await openSite(page);
-    await expect(page.getByTestId("mobile-action-bar")).toBeInViewport({ ratio: 1 });
-
-    await scrollToSection(page, "historia");
-    await expect(page.getByTestId("mobile-action-bar")).toBeVisible();
-    await context.close();
-  });
-
-  test("sem JavaScript, a barra já vem no HTML", async ({ browser }) => {
-    const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
-    const page = await context.newPage();
-    await page.goto("/");
-    await expect(page.getByTestId("mobile-action-bar")).toBeInViewport({ ratio: 1 });
-    await context.close();
-  });
-
-  test("no iPhone, a barra fica acima da área do gesto e o rodapé reserva a altura dela", async ({ page }) => {
-    await openSite(page);
-    await expect(page.locator("meta[name=viewport]")).toHaveAttribute("content", /viewport-fit=cover/);
-    const cdp = await page.context().newCDPSession(page);
-    await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { bottom: 34, bottomMax: 34 } });
-    const bar = page.getByTestId("mobile-action-bar");
-    await expect.poll(async () => (await bar.boundingBox())!.height).toBe(64 + 34);
-    const links = (await bar.getByRole("link").first().boundingBox())!;
-    expect(links.y + links.height).toBeLessThanOrEqual(844 - 34);
-    expect(links.height).toBeGreaterThanOrEqual(44);
-    await expect(page.locator("#rodape-final")).toHaveCSS("padding-bottom", "98px");
-  });
 });
 
 test.describe("conversão no desktop", () => {
@@ -134,7 +45,6 @@ test.describe("conversão no desktop", () => {
     await expect(floating).toBeVisible();
     await expect(floating).toHaveAttribute("href", /wa\.me/);
     await expect(floating).toHaveAttribute("aria-label", "Fale conosco pelo WhatsApp");
-    await expect(page.getByTestId("mobile-action-bar")).toBeHidden();
   });
 
   test("rótulo do WhatsApp flutuante abre com recorte, sem mudar a largura", async ({ page }) => {

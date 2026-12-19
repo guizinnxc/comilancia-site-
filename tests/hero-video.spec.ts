@@ -27,7 +27,7 @@ test("390×844: título, selo e “Como chegar” inteiros sem rolar", async ({ 
 
 for (const [width, height] of [
   [1440, 900],
-  [390, 844],
+  [768, 1024],
 ] as const) {
   test(`${width}×${height}: nada por cima da comida (sem véu, degradê, vinhete, grão ou texto)`, async ({ page }) => {
     await page.setViewportSize({ width, height });
@@ -301,7 +301,8 @@ test.describe("sem JavaScript", () => {
       await expect(hero.getByText(`Desde ${restaurant.foundedYear}`)).toBeVisible();
       await expect(hero.getByText(restaurant.heroSubtitle)).toBeVisible();
       await expect(hero.getByTestId("open-status")).toBeVisible();
-      await expect(hero.getByTestId("hero-address")).toBeVisible();
+      // No celular em pé o endereço fica só na Localização.
+      await expect(hero.getByTestId("hero-address")).toBeVisible({ visible: width >= 768 });
       await expect(hero.getByRole("link", { name: /Como chegar/ })).toBeVisible();
       await expect(hero.getByRole("link", { name: /Cardápio japonês/ })).toBeVisible();
       const poster = page.getByTestId("hero-poster");

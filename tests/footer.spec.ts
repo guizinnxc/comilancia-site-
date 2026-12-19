@@ -18,19 +18,13 @@ for (const { nome, viewport } of telas) {
   test.describe(`rodapé no ${nome}`, () => {
     test.use({ viewport });
 
-    test("último texto do rodapé fica visível, acima da barra de ação", async ({ page }) => {
+    test("último texto do rodapé fica visível no fim da página", async ({ page }) => {
       await openSite(page);
       await irAoFim(page);
       const copyright = page.locator("#rodape-final p").first();
       await expect(copyright).toBeInViewport({ ratio: 1 });
 
       const caixa = (await copyright.boundingBox())!;
-      const barra = page.getByTestId("mobile-action-bar");
-      // A barra do celular some na seção de contato; se ainda estiver à vista, o texto precisa ficar acima dela.
-      if (await barra.isVisible()) {
-        const topoBarra = (await barra.boundingBox())!.y;
-        expect(caixa.y + caixa.height).toBeLessThanOrEqual(topoBarra);
-      }
       expect(caixa.y + caixa.height).toBeLessThanOrEqual(viewport.height);
     });
 

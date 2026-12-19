@@ -28,11 +28,6 @@ test("celular: cada link de contato envia o evento com o seu local", async ({ pa
   await page.setViewportSize({ width: 390, height: 844 });
   await openSite(page);
   expect(await acionar(page, "#inicio")).toEqual([evento("rota", "hero")]);
-  expect(await acionar(page, "[data-testid=mobile-action-bar]")).toEqual([
-    evento("telefone", "barra"),
-    evento("whatsapp", "barra"),
-    evento("rota", "barra"),
-  ]);
   expect(await acionar(page, "#contato")).toEqual([evento("telefone", "localizacao"), evento("rota", "localizacao")]);
   expect(await acionar(page, "footer")).toEqual([evento("telefone", "rodape"), evento("whatsapp", "rodape")]);
   await page.getByRole("button", { name: "Abrir menu" }).click();

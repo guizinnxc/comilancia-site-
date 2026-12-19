@@ -6,8 +6,9 @@ import { OpenStatusBadge } from "./OpenStatusBadge";
 import { Button } from "./ui";
 
 /*
- * Hero "A mesa posta": a comida em cor real dentro de uma moldura de canto reto, e o texto e as ações sobre o preto,
- * ao lado (desktop) ou embaixo (celular). Nada por cima da comida: sem véu, sem degradê, sem vinhete, sem texto.
+ * Hero "A mesa posta". A partir de 768 px (e no celular deitado), a comida em cor real dentro de uma moldura de canto
+ * reto, com o texto e as ações sobre o preto, ao lado: nada por cima da comida. No celular em pé, o vídeo ocupa a tela
+ * inteira, escurecido, com o texto e as ações centralizados por cima (.hero-grid em index.css).
  *
  * Entrada em CSS (index.css, bloco "Hero"), vista ao abrir a página. O HTML nasce visível; é a animação (fill-mode
  * both) que esconde para revelar. Com movimento reduzido, mesmas durações, só opacidade, sem transform nem clip-path.
@@ -67,10 +68,13 @@ export function Hero() {
   const play = useCallback(() => {
     const video = videoRef.current;
     if (!video) return;
-    // O React não escreve o atributo muted no HTML: a propriedade garante a reprodução automática sem som.
+    // iPhone, iPad e Safari recebem o MP4 direto: os aparelhos mais novos aceitam o WebM em AV1, mas podem parar nele
+    // sem passar para o próximo <source>. O src tem precedência sobre os <source>.
+    if (navigator.vendor.startsWith("Apple") && !video.src) video.src = heroVideo.mp4;
+    // Sem som, pela propriedade: é a condição dos navegadores para tocar sem um toque da pessoa.
     video.muted = true;
     video.play().catch(() => {
-      // Reprodução recusada (economia de energia, política do navegador): fica o pôster.
+      // Recusado (aba em segundo plano, modo de pouca energia): fica o pôster até a próxima tentativa.
     });
   }, []);
 
@@ -86,6 +90,18 @@ export function Hero() {
     if (connection?.saveData) return;
     // Com preload="none", é o play() que começa o download; ele toca assim que houver quadros.
     play();
+    // Se o navegador recusou, tenta de novo quando a página volta à vista (o link aberto pelo WhatsApp pode carregar em
+    // segundo plano) e a cada toque, que libera a reprodução até no modo de pouca energia. Tocando, não faz nada.
+    const retry = () => {
+      if (video.paused && document.visibilityState === "visible") play();
+    };
+    const events = ["visibilitychange", "touchend", "click", "keydown"] as const;
+    for (const name of events) document.addEventListener(name, retry, { passive: true });
+    window.addEventListener("pageshow", retry);
+    return () => {
+      for (const name of events) document.removeEventListener(name, retry);
+      window.removeEventListener("pageshow", retry);
+    };
   }, [shouldPlay, play]);
 
   const enterFrame = enter("reveal", 0);
@@ -100,7 +116,7 @@ export function Hero() {
     <section id="inicio" data-testid="hero" data-local="hero" className="relative overflow-hidden bg-ink text-cream">
       {/*
        * Altura mínima da tela, com o cabeçalho fixo (4.5rem no celular, 5.5rem a partir de md) considerado no recuo
-       * de cima. Celular: vídeo em cima, de ponta a ponta; texto embaixo. A partir de md: duas colunas.
+       * de cima. Celular em pé: vídeo na tela inteira, com o texto por cima. A partir de md: duas colunas.
        * Celular deitado: texto e vídeo lado a lado (.hero-grid, em index.css).
        */}
       <div className="hero-grid mx-auto grid min-h-[100svh] max-w-7xl grid-cols-1 content-start px-6 pb-10 pt-[4.5rem] md:grid-cols-12 md:content-center md:items-center md:gap-x-10 md:px-10 md:pb-16 md:pt-[5.5rem] lg:gap-x-6 lg:px-12">
@@ -174,7 +190,7 @@ export function Hero() {
           </div>
         </div>
 
-        {/* Coluna de texto: sobre o preto, alinhada à esquerda. */}
+        {/* Texto: sobre o preto, à esquerda; no celular em pé, centralizado sobre o vídeo. */}
         <div data-hero-copy className="hero-copy pt-6 md:order-1 md:col-span-7 md:pt-0 lg:col-span-6">
           <p {...enterYear} className={`font-serif text-2xl italic text-champagne md:text-3xl ${enterYear.className}`}>
             Desde {restaurant.foundedYear}
@@ -204,21 +220,21 @@ export function Hero() {
             {restaurant.heroSubtitle}
           </p>
 
-          <div {...enterBadge} className={`mt-4 md:mt-7 ${enterBadge.className}`}>
+          <div {...enterBadge} className={`hero-badge mt-4 md:mt-7 ${enterBadge.className}`}>
             <OpenStatusBadge />
           </div>
 
           <p
             data-testid="hero-address"
             {...enterAddress}
-            className={`mt-2 text-base leading-snug text-cream/85 md:mt-3 ${enterAddress.className}`}
+            className={`hero-address mt-2 text-base leading-snug text-cream/85 md:mt-3 ${enterAddress.className}`}
           >
             {restaurant.address.full}
           </p>
 
           <div
             {...enterActions}
-            className={`mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap md:mt-8 ${enterActions.className}`}
+            className={`hero-actions mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap md:mt-8 ${enterActions.className}`}
           >
             <Button href={routeUrl} external showArrow variant="gold" className="w-full justify-center sm:w-auto">
               Como chegar

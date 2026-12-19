@@ -10,25 +10,18 @@ type Vars = gsap.TweenVars;
  *
  * `hidden` é o estado de fora (de onde entra e para onde sai), `shown` o estado de dentro, e `duration` vale para os
  * dois sentidos. Ao montar, o GSAP põe o elemento em `hidden` antes da primeira pintura e anima até `shown`.
- * Com `startShown`, quem já começa à vista fica parado no lugar ao abrir a página, sem a animação de entrada.
  * Devolve `mounted` (se o elemento deve estar na página) e `present` (falso durante a saída: o elemento já não
  * deve aceitar toque nem foco).
  */
 export function usePresence<T extends HTMLElement>(
   show: boolean,
   ref: RefObject<T>,
-  {
-    hidden,
-    shown,
-    duration,
-    ease = "power4.out",
-    startShown = false,
-  }: { hidden: Vars; shown: Vars; duration: number; ease?: string; startShown?: boolean },
+  { hidden, shown, duration, ease = "power4.out" }: { hidden: Vars; shown: Vars; duration: number; ease?: string },
 ) {
   const [mounted, setMounted] = useState(show);
   // Ao reaparecer, monta já neste render: nada de um quadro vazio entre a ordem e a entrada.
   if (show && !mounted) setMounted(true);
-  const entered = useRef(startShown && show);
+  const entered = useRef(false);
   const finish = useCallback(() => setMounted(false), []);
 
   useGSAP(

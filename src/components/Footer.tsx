@@ -87,10 +87,10 @@ export function Footer() {
       </div>
 
       {/*
-       * No celular, o espaço extra impede que a barra de ação fixa cubra o último texto do rodapé.
+       * No iPhone, o fim da página fica acima da área do gesto.
        * O WhatsApp flutuante do desktop some enquanto esta faixa está à vista (id observado por ele).
        */}
-      <div id="rodape-final" className="border-t border-cream/10 pb-[calc(var(--action-bar)+env(safe-area-inset-bottom))] md:pb-0">
+      <div id="rodape-final" className="border-t border-cream/10 pb-[env(safe-area-inset-bottom)]">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-6 py-6 text-[14px] md:flex-row md:items-center md:justify-between md:px-10 lg:px-12">
           {/* O ano do HTML pré-renderizado é o do build; no navegador vale o ano atual, sem acusar diferença. */}
           <p suppressHydrationWarning>

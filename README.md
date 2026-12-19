@@ -65,9 +65,8 @@ Na ordem da página (`src/App.tsx`):
   `transform` e a sombra aparece; sobre as seções champagne (História e Avaliações) ele troca para preto sobre
   champagne; um fio único, que anda por `transform`, marca a seção ativa (`aria-current`). Tudo por
   IntersectionObserver e data-attributes, sem listener de rolagem. A barra dourada de progresso de leitura é CSS
-  presa à rolagem; **barra de ação do celular**
-  (`MobileActionBar.tsx`: Ligar, WhatsApp, Como chegar), visível desde a primeira tela; e **WhatsApp flutuante**
-  no desktop (`FloatingWhatsApp.tsx`). As duas passam a contar o Hero como passado quando a base dele some
+  presa à rolagem; e **WhatsApp flutuante**
+  no desktop (`FloatingWhatsApp.tsx`). Ele aparece quando a base do Hero some
   atrás do cabeçalho fixo (o deslocamento de âncora de 6 rem, lido de `scroll-padding-top`;
   `src/lib/useAfterHero.ts`).
 
@@ -105,7 +104,7 @@ contínua, então o efeito segue o dedo direto. A suavização não usa o `scrub
 que ignora a suavização logo depois de a página carregar. Um quadro que demore mais de 100 ms conta como 33 ms
 (`lagSmoothing`), então um engasgo da página não transforma um deslize em salto.
 
-**Fluidez.** Para manter a rolagem leve, o mergulho do Hero usa só `transform` e `opacity`, e o cabeçalho e a barra de ação do celular usam fundo opaco, sem
+**Fluidez.** Para manter a rolagem leve, o mergulho do Hero usa só `transform` e `opacity`, e o cabeçalho usa fundo opaco, sem
 `backdrop-blur`. As fontes ficam em `public/fonts` (um arquivo por peso usado) e têm fontes de reserva com as mesmas medidas (`src/index.css`), então o texto
 não pula quando elas chegam. Para medir:
 
@@ -151,12 +150,13 @@ terminal; `Remove-Item Env:BASE_URL` volta à porta 5199).
 | `tests/gastronomy.spec.ts` | Uma fileira de três cartões centralizados em 1440, 1920 e 2560 px, fotos menores, sem setas nem rolagem horizontal, 2+1 no tablet (768 e 1000 px), uma coluna no celular, zoom da foto ao rolar (com movimento completo, reduzido e trocado ao vivo), zoom ao passar o mouse, Tab pelos três CTAs, foto que não carrega, e prato sem foto, sem quebrar o layout, CTAs e link direto |
 | `tests/gallery-reviews.spec.ts` | Parallax da galeria (anda no desktop, parado no celular, desliza num salto de 100 px com e sem movimento reduzido), etiqueta "Ver", convite das Avaliações |
 | `tests/header-location.spec.ts` | Barra de progresso, menu, destaque do menu, mapa com placeholder, selo na Localização, alvos de 44 px (links do menu no desktop e "Pular para o conteúdo") e anel dourado na moldura do mapa quando o foco entra nele |
-| `tests/conversion.spec.ts` | Barra de ação do celular (na primeira tela, sem JavaScript e acima da área do gesto do iPhone) e WhatsApp flutuante do desktop (que sai da frente do "Voltar ao topo") |
+| `tests/conversion.spec.ts` | Nenhum botão preso na tela do celular, e WhatsApp flutuante do desktop (que sai da frente do "Voltar ao topo") |
 | `tests/tracking.spec.ts` | Eventos de clique em WhatsApp, telefone e rota, com o `local` de cada um; GTM só com ID válido |
 | `tests/fonts.spec.ts` | Fontes hospedadas no site: nada do Google Fonts, cada peso usado tem arquivo e a reserva ocupa o mesmo espaço |
 | `tests/privacy.spec.ts` | Página `/privacidade` e o link no rodapé |
-| `tests/landscape.spec.ts` | Celular deitado: texto e vídeo do Hero lado a lado; área de toque do logo |
-| `tests/footer.spec.ts` | Rodapé no celular e no desktop: o último texto fica visível acima da barra de ação, sem vão abaixo dele, "Voltar ao topo" leva ao início; fontes de reserva com as mesmas medidas|
+| `tests/hero-video-iphone.spec.ts` | Vídeo no iPhone: MP4 no motor do Safari e nova tentativa depois de uma recusa |
+| `tests/landscape.spec.ts` | Hero no celular: em pé, vídeo na tela inteira com o texto por cima; deitado, texto e vídeo lado a lado; área de toque do logo |
+| `tests/footer.spec.ts` | Rodapé no celular e no desktop: o último texto fica visível, sem vão abaixo dele, "Voltar ao topo" leva ao início; fontes de reserva com as mesmas medidas|
 | `tests/responsive.spec.ts` | De 360 a 1920 px (e 375 × 640 e 844 × 390), com e sem movimento reduzido: sem rolagem lateral e áreas de toque de 44 px |
 
 ## Onde editar o conteúdo
@@ -211,7 +211,7 @@ tudo o que está em `public/` é publicado com o site.
 ## Medição de contatos
 
 Todo clique em WhatsApp, telefone e rota envia um evento ao `dataLayer` (`src/lib/tracking.ts`):
-`clique_whatsapp`, `clique_telefone` ou `clique_rota`, com o `local`: `hero`, `barra`, `menu`, `localizacao`,
+`clique_whatsapp`, `clique_telefone` ou `clique_rota`, com o `local`: `hero`, `menu`, `localizacao`,
 `rodape`, `flutuante` ou `privacidade`. O Google Tag Manager carrega quando `VITE_GTM_ID` tem um ID válido
 (`GTM-XXXXXXX`): no computador, em `.env.local` (veja `.env.example`); no ar, nas variáveis de ambiente do Netlify,
 seguido de um novo deploy. Sem ID, nada é baixado.

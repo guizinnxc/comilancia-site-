@@ -179,7 +179,7 @@ export function Header() {
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    // Outros elementos fixos (barra de ação do celular) escondem-se enquanto o menu estiver aberto.
+    // Outros elementos fixos podem se esconder enquanto o menu estiver aberto.
     document.documentElement.dataset.menuOpen = "true";
 
     const onKeyDown = (event: KeyboardEvent) => {

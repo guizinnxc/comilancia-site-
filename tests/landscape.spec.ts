@@ -34,16 +34,47 @@ for (const [width, height] of [
   });
 }
 
-test("em pé e no desktop baixo, o Hero não muda", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 480 });
-  await openSite(page);
-  const emColuna = await page.evaluate(
-    () =>
-      document.querySelector("[data-testid=hero-frame]")!.getBoundingClientRect().bottom <=
-      document.querySelector("[data-hero-copy]")!.getBoundingClientRect().top + 1,
-  );
-  expect(emColuna).toBe(true);
+for (const [width, height] of [
+  [320, 568],
+  [360, 640],
+  [393, 690],
+  [430, 932],
+] as const) {
+  test(`em pé ${width}×${height}: vídeo na tela inteira, texto centralizado por cima e botões à vista`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await openSite(page);
+    await page.evaluate(() => document.fonts.ready);
+    const r = await page.evaluate(() => {
+      const caixa = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+      const util = document.documentElement.clientWidth;
+      const centros = ["#inicio h1", "#inicio .hero-actions", "#inicio .hero-badge p"].map((s) => caixa(s).left + caixa(s).width / 2);
+      const video = caixa("[data-testid=hero-frame]");
+      const secao = caixa("#inicio");
+      return {
+        util,
+        centros,
+        video: [video.left, video.top, video.right - secao.right, video.bottom - secao.bottom],
+        secao: secao.height,
+        titulo: caixa("#inicio h1").top,
+        cabecalho: caixa("header").bottom,
+        botoes: caixa("#inicio .hero-actions").bottom,
+        veu: getComputedStyle(document.querySelector("[data-testid=hero-frame]")!, "::after").backgroundImage,
+      };
+    });
+    for (const medida of r.video) expect(Math.abs(medida)).toBeLessThanOrEqual(1);
+    expect(r.secao).toBeGreaterThanOrEqual(height - 1);
+    expect(r.titulo).toBeGreaterThanOrEqual(r.cabecalho);
+    expect(r.botoes).toBeLessThanOrEqual(height);
+    for (const centro of r.centros) expect(Math.abs(centro - r.centros[0]!)).toBeLessThanOrEqual(1);
+    expect(r.veu).toContain("rgba(8, 8, 8, 0.55)");
+    await expect(page.getByTestId("hero-address")).toBeHidden();
+    expect(await noHorizontalOverflow(page)).toBe(true);
+  });
+}
+
+test("no desktop baixo, o Hero não muda", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 600 });
+  await openSite(page);
   const frame = (await page.getByTestId("hero-frame").boundingBox())!;
   expect(Math.abs(frame.width / frame.height - 9 / 16)).toBeLessThan(0.01);
 });

@@ -84,8 +84,6 @@
 :root {
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  /* Altura da barra de ação do celular (MobileActionBar), reservada também no fim do rodapé. */
-  --action-bar: 4rem;
 }
 
 @layer base {
@@ -236,7 +234,77 @@
   }
 }
 
-/* Pôster do vídeo: sai em 300ms de opacidade quando o vídeo já tem quadros. */
+/*
+ * Celular em pé: o vídeo ocupa a tela inteira, atrás do texto centralizado, com um véu escuro que garante a leitura
+ * (mais forte no alto, sob o cabeçalho, e no pé, onde encontra a próxima seção). O endereço fica para a Localização.
+ */
+@media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 500px) {
+  #inicio .hero-grid {
+    align-content: center;
+    padding-block: 6rem 4.5rem;
+  }
+
+  #inicio .hero-media {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+  }
+
+  #inicio .hero-frame {
+    height: 100%;
+    border: 0;
+  }
+
+  #inicio .hero-frame::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      to bottom,
+      rgba(8, 8, 8, 0.72),
+      rgba(8, 8, 8, 0.55) 30%,
+      rgba(8, 8, 8, 0.55) 70%,
+      rgba(8, 8, 8, 0.9)
+    );
+  }
+
+  #inicio .hero-frame :is(video, img) {
+    object-position: 50% 60%;
+  }
+
+  #inicio .hero-copy {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding-top: 0;
+    text-align: center;
+  }
+
+  #inicio .hero-address {
+    display: none;
+  }
+
+  #inicio .hero-actions {
+    margin-top: 2.25rem;
+  }
+
+  #inicio .hero-badge {
+    order: 1;
+    margin-top: 2.25rem;
+  }
+
+  /* Fio dourado no pé da tela: a página continua. */
+  #inicio::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: 1px;
+    height: 3rem;
+    background: linear-gradient(#d4ad63, rgba(212, 173, 99, 0.15));
+  }
+}
+
 /*
  * Celular deitado (tela larga e com menos de 500 px de altura): texto à esquerda e vídeo à direita, como no desktop.
  * A moldura vira um quadrado do tamanho do que sobra abaixo do cabeçalho, e o prato aparece inteiro. O #inicio dá
@@ -273,6 +341,7 @@
   }
 }
 
+/* Pôster do vídeo: sai em 300ms de opacidade quando o vídeo já tem quadros. */
 .hero-poster {
   transition: opacity 300ms var(--ease-out);
 }

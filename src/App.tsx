@@ -7,7 +7,6 @@ import { Header } from "./components/Header";
 import { Hero } from "./components/Hero";
 import { Location } from "./components/Location";
 import { Marquee } from "./components/Marquee";
-import { MobileActionBar } from "./components/MobileActionBar";
 import { Reviews } from "./components/Reviews";
 import { Story } from "./components/Story";
 import { markLayoutMeasured } from "./lib/motion";
@@ -41,7 +40,6 @@ export default function App() {
         <Location />
       </main>
       <Footer />
-      <MobileActionBar />
       <FloatingWhatsApp />
     </>
   );

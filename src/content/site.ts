@@ -50,7 +50,7 @@ export const restaurant = {
   },
 } as const;
 
-// Rota do Google Maps até o restaurante: "Como chegar" na localização e na barra de ação do celular.
+// Rota do Google Maps até o restaurante: "Como chegar" no Hero e na localização.
 export const routeUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(restaurant.address.full)}`;
 
 // Ordem da navegação, conforme o briefing.

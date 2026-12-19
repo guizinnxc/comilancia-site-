@@ -8,7 +8,7 @@ import { WhatsAppIcon } from "./Icons";
 
 /*
  * Botão redondo de WhatsApp no desktop, depois do Hero. O rótulo "Fale conosco" abre com hover ou foco.
- * Some na faixa final do rodapé, onde cobriria o "Voltar ao topo" (como a barra do celular some no contato).
+ * Some na faixa final do rodapé, onde cobriria o "Voltar ao topo".
  * O botão já tem a largura do rótulo aberto; fechado, um recorte (clip-path) deixa à mostra só o círculo do
  * ícone, à direita. Abrir é só desfazer o recorte: nada muda de tamanho na página. O recorte é uma transição de CSS
  * no próprio botão; a entrada e a saída (GSAP) ficam no invólucro, então os dois nunca animam o mesmo elemento.
