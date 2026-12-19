@@ -68,11 +68,14 @@ export function Hero() {
   const play = useCallback(() => {
     const video = videoRef.current;
     if (!video) return;
+    // Caminho nativo, o que o iPhone melhor aceita: sem som (propriedade e atributo, que o Safari consulta) e automático,
+    // para o próprio sistema começar e retomar. Precisa valer antes de o arquivo começar a carregar.
+    video.defaultMuted = true;
+    video.muted = true;
+    video.autoplay = true;
     // iPhone, iPad e Safari recebem o MP4 direto: os aparelhos mais novos aceitam o WebM em AV1, mas podem parar nele
     // sem passar para o próximo <source>. O src tem precedência sobre os <source>.
     if (navigator.vendor.startsWith("Apple") && !video.src) video.src = heroVideo.mp4;
-    // Sem som, pela propriedade: é a condição dos navegadores para tocar sem um toque da pessoa.
-    video.muted = true;
     video.play().catch(() => {
       // Recusado (aba em segundo plano, modo de pouca energia): fica o pôster até a próxima tentativa.
     });
@@ -82,7 +85,8 @@ export function Hero() {
     const video = videoRef.current;
     if (!video) return;
     if (!shouldPlay) {
-      video.pause();
+      // Só o que está tocando: pausar antes da primeira vez cancelaria a reprodução automática.
+      if (!video.paused) video.pause();
       return;
     }
     // Modo de economia de dados ligado no aparelho: fica o pôster, e os 2 MB do vídeo nem são baixados.

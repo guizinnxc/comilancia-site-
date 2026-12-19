@@ -208,6 +208,12 @@ original continua sendo a maior opção e é o que o lightbox mostra.
 As notas internas ficam em `docs/`, e as fotos recebidas em `fotos-instagram/`:
 tudo o que está em `public/` é publicado com o site.
 
+## Vídeo que não toca no celular
+
+Abra o site no aparelho com `?video=teste` no fim do endereço (por exemplo, `https://comilancia.netlify.app/?video=teste`).
+Um painel mostra o que o aparelho respondeu ao vídeo do site e a um vídeo de controle, só com HTML
+(`src/lib/videoDiagnostics.ts`). Se só o controle toca, o defeito é do site; se nenhum toca, é um ajuste do aparelho.
+
 ## Medição de contatos
 
 Todo clique em WhatsApp, telefone e rota envia um evento ao `dataLayer` (`src/lib/tracking.ts`):

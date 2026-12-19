@@ -63,3 +63,21 @@ test("motor do Safari: o vídeo toca a partir do MP4, não do WebM", async ({ ba
   await expect(page.getByTestId("hero-poster")).toHaveCSS("opacity", "0");
   await browser.close();
 });
+
+test("o vídeo é marcado como automático e sem som antes de tocar", async ({ page }) => {
+  await openSite(page);
+  await expect.poll(() => tocando(page)).toBe(true);
+  const estado = await page.getByTestId("hero-video").evaluate((v: HTMLVideoElement) => [v.autoplay, v.muted, v.hasAttribute("muted"), v.playsInline]);
+  expect(estado).toEqual([true, true, true, true]);
+});
+
+test("diagnóstico: só com ?video=teste, e mostra o motivo da recusa", async ({ page }) => {
+  await openSite(page);
+  await expect(page.getByTestId("video-diagnostics")).toHaveCount(0);
+  await page.addInitScript(recusar);
+  await page.goto("/?video=teste");
+  const painel = page.getByTestId("video-diagnostics");
+  await expect(painel).toContainText("site: play() RECUSADO NotAllowedError");
+  await expect(painel).toContainText(/SITE: (PARADO|TOCANDO)/);
+  await expect(painel).toContainText(/CONTROLE: TOCANDO/);
+});
